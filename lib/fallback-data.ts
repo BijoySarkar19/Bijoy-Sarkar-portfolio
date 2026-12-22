@@ -294,9 +294,9 @@ export const FALLBACK_PROJECTS: FallbackProject[] = [
     title: "SentinelEdge",
     description: "Privacy-First Edge-to-Cloud Video & Incident Intelligence Platform",
     longDescription: "A high-performance edge-to-cloud intelligence platform engineered for real-time video stream ingestion, on-device neural incident detection, privacy-preserving redaction at the edge, and secure telemetry synchronization to distributed cloud clusters. Built for mission-critical situational awareness with sub-second alerting and zero-trust data protection.",
-    image1: "/images/ongoing-project-cover-orange.webp",
-    image2: "",
-    image3: "",
+    image1: "/projects/sentineledge/01.webp",
+    image2: "/projects/sentineledge/02.webp",
+    image3: "/projects/sentineledge/03.webp",
     techStack: ["Edge AI", "Computer Vision", "FastAPI", "PyTorch", "WebRTC", "Docker", "Zero-Trust"],
     features: [
       "Real-time edge video stream ingestion and neural inference",
@@ -305,12 +305,12 @@ export const FALLBACK_PROJECTS: FallbackProject[] = [
       "Resilient edge-to-cloud telemetry sync with offline-first buffering",
       "Hardware-accelerated edge pipelines with end-to-end encryption"
     ],
-    githubUrl: null,
+    githubUrl: "https://github.com/BijoySarkar19/SentinelEdge",
     liveUrl: null,
     published: true,
-    isOngoing: true,
-    featuredOnHome: true,
-    sortOrder: 1,
+    isOngoing: false,
+    featuredOnHome: false,
+    sortOrder: 16,
   },
 ];
 

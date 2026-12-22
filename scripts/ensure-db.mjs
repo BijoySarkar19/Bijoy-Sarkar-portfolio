@@ -30,17 +30,19 @@ if (!existsSync(databasePath)) {
       WHERE slug = 'civiclens-core'
     `).run();
 
-    // Ensure SentinelEdge is active in Currently Working
-    const hasSentinel = database.prepare("SELECT id FROM Project WHERE slug = 'sentineledge'").get();
-    if (hasSentinel) {
+    // Ensure SentinelEdge is migrated to Completed Projects if still marked ongoing or missing repo/screenshots
+    const hasSentinel = database.prepare("SELECT id, isOngoing, githubUrl, image1 FROM Project WHERE slug = 'sentineledge'").get();
+    if (hasSentinel && (hasSentinel.isOngoing === 1 || !hasSentinel.githubUrl || String(hasSentinel.image1 || "").includes("ongoing-"))) {
       database.prepare(`
         UPDATE Project
-        SET isOngoing = 1,
-            featuredOnHome = 1,
-            sortOrder = 1,
-            image1 = '/images/ongoing-project-cover.webp',
-            image2 = '',
-            image3 = ''
+        SET isOngoing = 0,
+            featuredOnHome = 0,
+            sortOrder = 16,
+            image1 = '/projects/sentineledge/01.webp',
+            image2 = '/projects/sentineledge/02.webp',
+            image3 = '/projects/sentineledge/03.webp',
+            imagesJson = '[]',
+            githubUrl = 'https://github.com/BijoySarkar19/SentinelEdge'
         WHERE slug = 'sentineledge'
       `).run();
     }

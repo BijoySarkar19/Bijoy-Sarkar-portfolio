@@ -46,6 +46,51 @@ if (!existsSync(databasePath)) {
         WHERE slug = 'sentineledge'
       `).run();
     }
+
+    // Ensure ZORDAR exists in Completed Projects (insert only if absent to preserve future Admin CMS edits)
+    const hasZordar = database.prepare("SELECT id FROM Project WHERE slug = 'zordar'").get();
+    if (!hasZordar) {
+      database.prepare(`
+        INSERT INTO Project (
+          id, slug, title, description, longDescription,
+          image1, image2, image3, imagesJson,
+          techStack, features, githubUrl, liveUrl,
+          published, isOngoing, featuredOnHome, sortOrder,
+          createdAt, updatedAt
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `).run(
+        "proj_zordar_17",
+        "zordar",
+        "ZORDAR",
+        "Turn your home into a laser tag arena for up to 12 friends, using only phones and on-device AI.",
+        "An open-source AR laser tag game in development for Android phones and tablets. The phone's camera is designed to detect players and score head, body, and limb hits, while one phone hosts the match over Wi-Fi or a hotspot, with no internet, sign-up, or extra gear.",
+        "/projects/zordar/01.webp",
+        "/projects/zordar/02.webp",
+        "/projects/zordar/03.webp",
+        "[]",
+        JSON.stringify([
+          "Flutter",
+          "Kotlin",
+          "Computer Vision",
+          "On-device AI",
+          "Local Multiplayer",
+          "Open Source",
+          "Dart",
+          "CameraX",
+          "Pose Detection",
+          "Augmented Reality",
+          "Local Networking"
+        ]),
+        JSON.stringify([
+          "Camera-based hit detection",
+          "Solo, Duo, and Squad modes for up to 12 players",
+          "Offline play over Wi-Fi or a hotspot",
+          "Live team map and customizable controls"
+        ]),
+        "https://github.com/BijoySarkar19/zordar",
+        "https://zordar-game.vercel.app/"
+      );
+    }
     database.close();
   } catch {}
 }

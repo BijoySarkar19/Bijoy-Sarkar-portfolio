@@ -286,6 +286,40 @@ const projects = [
     featuredOnHome: false,
     sortOrder: 16,
   },
+  {
+    slug: "zordar",
+    title: "ZORDAR",
+    description: "Turn your home into a laser tag arena for up to 12 friends, using only phones and on-device AI.",
+    longDescription: "An open-source AR laser tag game in development for Android phones and tablets. The phone's camera is designed to detect players and score head, body, and limb hits, while one phone hosts the match over Wi-Fi or a hotspot, with no internet, sign-up, or extra gear.",
+    image1: "/projects/zordar/01.webp",
+    image2: "/projects/zordar/02.webp",
+    image3: "/projects/zordar/03.webp",
+    techStack: [
+      "Flutter",
+      "Kotlin",
+      "Computer Vision",
+      "On-device AI",
+      "Local Multiplayer",
+      "Open Source",
+      "Dart",
+      "CameraX",
+      "Pose Detection",
+      "Augmented Reality",
+      "Local Networking"
+    ],
+    features: [
+      "Camera-based hit detection",
+      "Solo, Duo, and Squad modes for up to 12 players",
+      "Offline play over Wi-Fi or a hotspot",
+      "Live team map and customizable controls"
+    ],
+    githubUrl: "https://github.com/BijoySarkar19/zordar",
+    liveUrl: "https://zordar-game.vercel.app/",
+    published: true,
+    isOngoing: false,
+    featuredOnHome: false,
+    sortOrder: 17,
+  },
 ];
 
 async function main() {

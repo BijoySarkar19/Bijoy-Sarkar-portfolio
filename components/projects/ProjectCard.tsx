@@ -91,9 +91,9 @@ export function ProjectCard({ project, index }: { project: PortfolioProject; ind
               sizes="(max-width: 440px) 90vw, (max-width: 700px) 45vw, (max-width: 1100px) 30vw, 380px"
             />
           )}
-          <span className="project-image-label">
-            {project.isOngoing ? "⚡ Active Development" : `Project preview · ${String(index + 1).padStart(2, "0")}`}
-          </span>
+          {project.isOngoing ? (
+            <span className="project-image-label">⚡ Active Development</span>
+          ) : null}
         </div>
       </Link>
       <div className="project-info">

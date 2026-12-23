@@ -63,6 +63,10 @@ export default async function AdminSettingsPage() {
     ]),
     ongoingDefaultImage: "/images/ongoing-project-cover.webp",
     defaultProjectImageCount: "3",
+    projectImageAspect: "16 / 9",
+    projectImageAspectTablet: "16 / 9",
+    projectImageAspectMobile: "16 / 9",
+    projectImageFit: "contain",
   };
 
   try {
@@ -96,6 +100,14 @@ export default async function AdminSettingsPage() {
     if (cMode) settingsMap.themeMode = cMode;
     const cOngoing = cookieStore.get("portfolio_ongoing_image")?.value;
     if (cOngoing) settingsMap.ongoingDefaultImage = cOngoing;
+    const cAspect = cookieStore.get("portfolio_project_aspect")?.value;
+    if (cAspect) settingsMap.projectImageAspect = cAspect;
+    const cAspectTablet = cookieStore.get("portfolio_project_aspect_tablet")?.value;
+    if (cAspectTablet) settingsMap.projectImageAspectTablet = cAspectTablet;
+    const cAspectMobile = cookieStore.get("portfolio_project_aspect_mobile")?.value;
+    if (cAspectMobile) settingsMap.projectImageAspectMobile = cAspectMobile;
+    const cFit = cookieStore.get("portfolio_project_fit")?.value;
+    if (cFit) settingsMap.projectImageFit = cFit;
   } catch {}
 
   return (

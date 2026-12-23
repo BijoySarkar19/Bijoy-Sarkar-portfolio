@@ -9,6 +9,7 @@ import { ScrollRevealHandler } from "@/components/ui/ScrollRevealHandler";
 import { ScrollEdgeEffects } from "@/components/ui/ScrollEdgeEffects";
 import { BirthdayCelebration } from "@/components/ui/BirthdayCelebration";
 import { ClientThemeSync } from "@/components/ui/ClientThemeSync";
+import { sanitizeAspectRatio, sanitizeImageFit, DEFAULT_PROJECT_IMAGE_ASPECT, DEFAULT_PROJECT_IMAGE_FIT, type ProjectImageFit } from "@/lib/project-image-settings";
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl } from "@/lib/site-url";
 import "@/app/globals.css";
@@ -183,6 +184,10 @@ function lightenHex(hex: string, percent: number): string {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let themeAccent = "#ff5e2c";
   let themeMode = "dark";
+  let projectImageAspect = DEFAULT_PROJECT_IMAGE_ASPECT;
+  let projectImageAspectTablet = DEFAULT_PROJECT_IMAGE_ASPECT;
+  let projectImageAspectMobile = DEFAULT_PROJECT_IMAGE_ASPECT;
+  let projectImageFit: ProjectImageFit = DEFAULT_PROJECT_IMAGE_FIT;
   let gamesEnabled = true;
   let aboutEnabled = true;
   let projectsEnabled = true;
@@ -198,6 +203,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     }
     if (settingsMap.themeAccent) themeAccent = settingsMap.themeAccent;
     if (settingsMap.themeMode) themeMode = settingsMap.themeMode;
+    if (settingsMap.projectImageAspect) projectImageAspect = sanitizeAspectRatio(settingsMap.projectImageAspect);
+    if (settingsMap.projectImageAspectTablet) projectImageAspectTablet = sanitizeAspectRatio(settingsMap.projectImageAspectTablet, projectImageAspect);
+    if (settingsMap.projectImageAspectMobile) projectImageAspectMobile = sanitizeAspectRatio(settingsMap.projectImageAspectMobile, projectImageAspectTablet);
+    if (settingsMap.projectImageFit) projectImageFit = sanitizeImageFit(settingsMap.projectImageFit);
     if (settingsMap.gamesEnabled !== undefined) gamesEnabled = settingsMap.gamesEnabled !== "false";
     if (settingsMap.aboutEnabled !== undefined) aboutEnabled = settingsMap.aboutEnabled !== "false";
     if (settingsMap.projectsEnabled !== undefined) projectsEnabled = settingsMap.projectsEnabled !== "false";
@@ -215,6 +224,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       const stored = JSON.parse(readFileSync(storePath, "utf-8"));
       if (stored.themeAccent) themeAccent = stored.themeAccent;
       if (stored.themeMode) themeMode = stored.themeMode;
+      if (stored.projectImageAspect) projectImageAspect = sanitizeAspectRatio(stored.projectImageAspect);
+      if (stored.projectImageAspectTablet) projectImageAspectTablet = sanitizeAspectRatio(stored.projectImageAspectTablet, projectImageAspect);
+      if (stored.projectImageAspectMobile) projectImageAspectMobile = sanitizeAspectRatio(stored.projectImageAspectMobile, projectImageAspectTablet);
+      if (stored.projectImageFit) projectImageFit = sanitizeImageFit(stored.projectImageFit);
     }
   } catch {}
 
@@ -223,8 +236,16 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     const cookieStore = await cookies();
     const cookieAccent = cookieStore.get("portfolio_theme_accent")?.value;
     const cookieMode = cookieStore.get("portfolio_theme_mode")?.value;
+    const cookieAspect = cookieStore.get("portfolio_project_aspect")?.value;
+    const cookieAspectTablet = cookieStore.get("portfolio_project_aspect_tablet")?.value;
+    const cookieAspectMobile = cookieStore.get("portfolio_project_aspect_mobile")?.value;
+    const cookieFit = cookieStore.get("portfolio_project_fit")?.value;
     if (cookieAccent) themeAccent = cookieAccent;
     if (cookieMode) themeMode = cookieMode;
+    if (cookieAspect) projectImageAspect = sanitizeAspectRatio(cookieAspect);
+    if (cookieAspectTablet) projectImageAspectTablet = sanitizeAspectRatio(cookieAspectTablet, projectImageAspect);
+    if (cookieAspectMobile) projectImageAspectMobile = sanitizeAspectRatio(cookieAspectMobile, projectImageAspectTablet);
+    if (cookieFit) projectImageFit = sanitizeImageFit(cookieFit);
   } catch {}
 
   const rgb = hexToRgb(themeAccent);
@@ -245,6 +266,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           "--orange-soft": `rgba(${rgb}, 0.15)`,
           "--orange-light": lightenHex(themeAccent, 20),
           "--orange-lighter": lightenHex(themeAccent, 35),
+          "--project-image-aspect": projectImageAspect,
+          "--project-image-aspect-tablet": projectImageAspectTablet,
+          "--project-image-aspect-mobile": projectImageAspectMobile,
+          "--project-image-fit": projectImageFit,
         } as React.CSSProperties
       }
     >
@@ -446,7 +471,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         />
       </head>
       <body suppressHydrationWarning>
-        <ClientThemeSync initialAccent={themeAccent} initialMode={themeMode} />
+        <ClientThemeSync
+          initialAccent={themeAccent}
+          initialMode={themeMode}
+          initialProjectAspect={projectImageAspect}
+          initialProjectAspectTablet={projectImageAspectTablet}
+          initialProjectAspectMobile={projectImageAspectMobile}
+          initialProjectFit={projectImageFit}
+        />
         <ScrollCanvas />
         <div className="canvas-atmosphere" aria-hidden="true" />
         <ScrollEdgeEffects />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { sanitizeAspectRatio, sanitizeImageFit } from "@/lib/project-image-settings";
 
 function hexToRgb(hex: string): string {
   const clean = hex.replace("#", "").trim();
@@ -58,11 +59,51 @@ export function applyThemeVariables(accent: string, mode?: string) {
   window.dispatchEvent(new CustomEvent("portfolio-theme-accent-change", { detail: { accent: cleanAccent, rgb, mode } }));
 }
 
-export function ClientThemeSync({ initialAccent, initialMode }: { initialAccent?: string; initialMode?: string }) {
+export function applyProjectImageVariables(opts: {
+  aspect?: string;
+  aspectTablet?: string;
+  aspectMobile?: string;
+  fit?: string;
+}) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (opts.aspect !== undefined) {
+    root.style.setProperty("--project-image-aspect", sanitizeAspectRatio(opts.aspect));
+  }
+  if (opts.aspectTablet !== undefined) {
+    root.style.setProperty("--project-image-aspect-tablet", sanitizeAspectRatio(opts.aspectTablet));
+  }
+  if (opts.aspectMobile !== undefined) {
+    root.style.setProperty("--project-image-aspect-mobile", sanitizeAspectRatio(opts.aspectMobile));
+  }
+  if (opts.fit !== undefined) {
+    root.style.setProperty("--project-image-fit", sanitizeImageFit(opts.fit));
+  }
+}
+
+export function ClientThemeSync({
+  initialAccent,
+  initialMode,
+  initialProjectAspect,
+  initialProjectAspectTablet,
+  initialProjectAspectMobile,
+  initialProjectFit,
+}: {
+  initialAccent?: string;
+  initialMode?: string;
+  initialProjectAspect?: string;
+  initialProjectAspectTablet?: string;
+  initialProjectAspectMobile?: string;
+  initialProjectFit?: string;
+}) {
   useEffect(() => {
     // 1. Check cookies first
     let activeAccent = initialAccent || "";
     let activeMode = initialMode || "";
+    let activeAspect = initialProjectAspect || "";
+    let activeAspectTablet = initialProjectAspectTablet || "";
+    let activeAspectMobile = initialProjectAspectMobile || "";
+    let activeFit = initialProjectFit || "";
 
     const cookies = document.cookie.split(";").map((c) => c.trim());
     for (const c of cookies) {
@@ -71,6 +112,18 @@ export function ClientThemeSync({ initialAccent, initialMode }: { initialAccent?
       }
       if (c.startsWith("portfolio_theme_mode=")) {
         activeMode = decodeURIComponent(c.split("=")[1]);
+      }
+      if (c.startsWith("portfolio_project_aspect=")) {
+        activeAspect = decodeURIComponent(c.split("=")[1]);
+      }
+      if (c.startsWith("portfolio_project_aspect_tablet=")) {
+        activeAspectTablet = decodeURIComponent(c.split("=")[1]);
+      }
+      if (c.startsWith("portfolio_project_aspect_mobile=")) {
+        activeAspectMobile = decodeURIComponent(c.split("=")[1]);
+      }
+      if (c.startsWith("portfolio_project_fit=")) {
+        activeFit = decodeURIComponent(c.split("=")[1]);
       }
     }
 
@@ -84,11 +137,23 @@ export function ClientThemeSync({ initialAccent, initialMode }: { initialAccent?
         const parsed = JSON.parse(localSettings);
         if (parsed.themeAccent) activeAccent = parsed.themeAccent;
         if (parsed.themeMode) activeMode = parsed.themeMode;
+        if (parsed.projectImageAspect) activeAspect = parsed.projectImageAspect;
+        if (parsed.projectImageAspectTablet) activeAspectTablet = parsed.projectImageAspectTablet;
+        if (parsed.projectImageAspectMobile) activeAspectMobile = parsed.projectImageAspectMobile;
+        if (parsed.projectImageFit) activeFit = parsed.projectImageFit;
       }
     } catch {}
 
     if (activeAccent) {
       applyThemeVariables(activeAccent, activeMode);
+    }
+    if (activeAspect || activeAspectTablet || activeAspectMobile || activeFit) {
+      applyProjectImageVariables({
+        aspect: activeAspect || undefined,
+        aspectTablet: activeAspectTablet || undefined,
+        aspectMobile: activeAspectMobile || undefined,
+        fit: activeFit || undefined,
+      });
     }
 
     // Listen for cross-window / tab changes
@@ -100,6 +165,12 @@ export function ClientThemeSync({ initialAccent, initialMode }: { initialAccent?
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed.themeAccent) applyThemeVariables(parsed.themeAccent, parsed.themeMode);
+          applyProjectImageVariables({
+            aspect: parsed.projectImageAspect,
+            aspectTablet: parsed.projectImageAspectTablet,
+            aspectMobile: parsed.projectImageAspectMobile,
+            fit: parsed.projectImageFit,
+          });
         } catch {}
       }
     }
@@ -111,14 +182,21 @@ export function ClientThemeSync({ initialAccent, initialMode }: { initialAccent?
       }
     }
 
+    function onImageSettingsChange(e: Event) {
+      const customEvent = e as CustomEvent<{ aspect?: string; aspectTablet?: string; aspectMobile?: string; fit?: string }>;
+      applyProjectImageVariables(customEvent.detail || {});
+    }
+
     window.addEventListener("storage", onStorage);
     window.addEventListener("portfolio-theme-change", onThemeChange);
+    window.addEventListener("portfolio-project-image-change", onImageSettingsChange);
 
     return () => {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("portfolio-theme-change", onThemeChange);
+      window.removeEventListener("portfolio-project-image-change", onImageSettingsChange);
     };
-  }, [initialAccent, initialMode]);
+  }, [initialAccent, initialMode, initialProjectAspect, initialProjectAspectTablet, initialProjectAspectMobile, initialProjectFit]);
 
   return null;
 }

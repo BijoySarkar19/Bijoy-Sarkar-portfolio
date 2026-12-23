@@ -28,7 +28,15 @@ import {
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { DEFAULT_DEGREES, type DegreeItem } from "@/lib/degrees";
-import { applyThemeVariables } from "@/components/ui/ClientThemeSync";
+import { applyThemeVariables, applyProjectImageVariables } from "@/components/ui/ClientThemeSync";
+import {
+  PROJECT_ASPECT_PRESETS,
+  DEFAULT_PROJECT_IMAGE_ASPECT,
+  DEFAULT_PROJECT_IMAGE_FIT,
+  sanitizeAspectRatio,
+  sanitizeImageFit,
+  parseAspectParts,
+} from "@/lib/project-image-settings";
 
 export interface SiteSettingsMap {
   heroTitle?: string;
@@ -60,6 +68,10 @@ export interface SiteSettingsMap {
   // Project Artwork & Gallery Defaults
   ongoingDefaultImage?: string;
   defaultProjectImageCount?: string;
+  projectImageAspect?: string;
+  projectImageAspectTablet?: string;
+  projectImageAspectMobile?: string;
+  projectImageFit?: string;
   // Section Visibility Toggles
   heroEnabled?: string;
   aboutEnabled?: string;
@@ -164,7 +176,7 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
     { id: "sec-social", title: "Social Profiles & Links", category: "Social", keywords: ["github", "linkedin", "twitter", "x", "instagram", "facebook", "youtube", "discord"] },
     { id: "sec-degrees", title: "Education & Academic Degrees", category: "Education", keywords: ["degree", "education", "icfai", "b.tech", "computer science", "university"] },
     { id: "sec-theme", title: "Theme Accent & Color Appearance", category: "Appearance", keywords: ["theme", "accent", "color", "orange", "blue", "violet", "emerald", "red", "dark mode", "light mode"] },
-    { id: "sec-artwork", title: "Default Project Artwork & Layout", category: "Projects", keywords: ["artwork", "ongoing", "cover", "image", "layout", "single hero"] },
+    { id: "sec-artwork", title: "Default Project Artwork & Layout", category: "Projects", keywords: ["artwork", "ongoing", "cover", "image", "layout", "single hero", "dimension", "aspect ratio", "resize", "crop", "mobile", "tablet", "16:9", "contain", "cover"] },
     { id: "sec-editorial", title: "Editorial Headings & Subtitles", category: "Copywriting", keywords: ["editorial", "headings", "subtitles", "about title", "skills title", "projects title", "resume title", "games title", "contact title"] },
   ], []);
 
@@ -282,6 +294,28 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
         } catch {}
       }
 
+      if (
+        key === "projectImageAspect" ||
+        key === "projectImageAspectTablet" ||
+        key === "projectImageAspectMobile" ||
+        key === "projectImageFit"
+      ) {
+        const aspect = key === "projectImageAspect" ? value : next.projectImageAspect;
+        const aspectTablet = key === "projectImageAspectTablet" ? value : next.projectImageAspectTablet;
+        const aspectMobile = key === "projectImageAspectMobile" ? value : next.projectImageAspectMobile;
+        const fit = key === "projectImageFit" ? value : next.projectImageFit;
+        applyProjectImageVariables({ aspect, aspectTablet, aspectMobile, fit });
+        if (typeof window !== "undefined") {
+          try {
+            window.dispatchEvent(
+              new CustomEvent("portfolio-project-image-change", {
+                detail: { aspect, aspectTablet, aspectMobile, fit },
+              })
+            );
+          } catch {}
+        }
+      }
+
       return next;
     });
   }
@@ -350,6 +384,17 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
       const activeMode = settings.themeMode || "dark";
       applyThemeVariables(activeAccent, activeMode);
 
+      const activeAspect = sanitizeAspectRatio(settings.projectImageAspect, DEFAULT_PROJECT_IMAGE_ASPECT);
+      const activeAspectTablet = sanitizeAspectRatio(settings.projectImageAspectTablet, activeAspect);
+      const activeAspectMobile = sanitizeAspectRatio(settings.projectImageAspectMobile, activeAspectTablet);
+      const activeFit = sanitizeImageFit(settings.projectImageFit || DEFAULT_PROJECT_IMAGE_FIT);
+      applyProjectImageVariables({
+        aspect: activeAspect,
+        aspectTablet: activeAspectTablet,
+        aspectMobile: activeAspectMobile,
+        fit: activeFit,
+      });
+
       setLastAuditId(data.auditLogId || null);
 
       if (typeof window !== "undefined") {
@@ -360,10 +405,24 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
           localStorage.setItem("admin_degrees_list", JSON.stringify(degrees));
           document.cookie = `portfolio_theme_accent=${encodeURIComponent(activeAccent)}; path=/; max-age=31536000; SameSite=Lax`;
           document.cookie = `portfolio_theme_mode=${encodeURIComponent(activeMode)}; path=/; max-age=31536000; SameSite=Lax`;
+          document.cookie = `portfolio_project_aspect=${encodeURIComponent(activeAspect)}; path=/; max-age=31536000; SameSite=Lax`;
+          document.cookie = `portfolio_project_aspect_tablet=${encodeURIComponent(activeAspectTablet)}; path=/; max-age=31536000; SameSite=Lax`;
+          document.cookie = `portfolio_project_aspect_mobile=${encodeURIComponent(activeAspectMobile)}; path=/; max-age=31536000; SameSite=Lax`;
+          document.cookie = `portfolio_project_fit=${encodeURIComponent(activeFit)}; path=/; max-age=31536000; SameSite=Lax`;
           if (settings.ongoingDefaultImage) {
             document.cookie = `portfolio_ongoing_image=${encodeURIComponent(settings.ongoingDefaultImage)}; path=/; max-age=31536000; SameSite=Lax`;
           }
           window.dispatchEvent(new CustomEvent("portfolio-theme-change", { detail: { accent: activeAccent, mode: activeMode } }));
+          window.dispatchEvent(
+            new CustomEvent("portfolio-project-image-change", {
+              detail: {
+                aspect: activeAspect,
+                aspectTablet: activeAspectTablet,
+                aspectMobile: activeAspectMobile,
+                fit: activeFit,
+              },
+            })
+          );
         } catch {}
       }
 
@@ -1678,6 +1737,185 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Project Image Dimensions & Fit (Desktop, Tablet & Mobile) */}
+            <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
+              <label style={{ display: "block", color: "var(--soft-white)", fontSize: 13, marginBottom: 6, fontWeight: 600 }}>
+                Project Image Dimensions &amp; Fit Mode (Desktop, Tablet &amp; Mobile)
+              </label>
+              <p style={{ margin: "0 0 14px", fontSize: 12, color: "var(--muted)" }}>
+                Controls the exact aspect ratio of project preview cards and detail galleries across the Home page, All Projects directory, and Currently Working section. Use <strong>Full / Uncropped (contain)</strong> so screenshots are never cut.
+              </p>
+
+              {/* Image Fit Mode */}
+              <div style={{ marginBottom: 16 }}>
+                <span style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--muted)", marginBottom: 8 }}>
+                  Image Fit Mode
+                </span>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {[
+                    { value: "contain", label: "Full / Uncropped (contain)", desc: "Never cuts any edge" },
+                    { value: "cover", label: "Fill Frame (cover)", desc: "Crops to fill box" },
+                  ].map((opt) => {
+                    const active = sanitizeImageFit(settings.projectImageFit) === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => handleChange("projectImageFit", opt.value)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 8,
+                          padding: "8px 14px",
+                          borderRadius: 8,
+                          border: active ? "2px solid var(--orange)" : "1px solid var(--line)",
+                          background: active ? "rgba(var(--orange-rgb), 0.16)" : "var(--panel, rgba(255,255,255,0.04))",
+                          color: active ? "var(--orange)" : "var(--soft-white)",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.78 }}>· {opt.desc}</span>
+                        {active && <Check size={12} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Per-Viewport Aspect Ratio Pickers */}
+              <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+                {[
+                  { key: "projectImageAspect" as const, title: "Desktop Dimension", hint: "Screens > 900px" },
+                  { key: "projectImageAspectTablet" as const, title: "Tablet Dimension", hint: "Screens ≤ 900px" },
+                  { key: "projectImageAspectMobile" as const, title: "Mobile Dimension", hint: "Screens ≤ 700px" },
+                ].map((slot) => {
+                  const currentVal = sanitizeAspectRatio(settings[slot.key] ?? DEFAULT_PROJECT_IMAGE_ASPECT);
+                  const parts = parseAspectParts(currentVal);
+                  return (
+                    <div
+                      key={slot.key}
+                      style={{
+                        padding: 14,
+                        borderRadius: 12,
+                        border: "1px solid var(--line)",
+                        background: "rgba(255, 255, 255, 0.02)",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--soft-white)" }}>{slot.title}</span>
+                        <span style={{ fontSize: 10, color: "var(--muted)" }}>{slot.hint}</span>
+                      </div>
+
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+                        {PROJECT_ASPECT_PRESETS.map((preset) => {
+                          const isSelected = currentVal === preset.value;
+                          return (
+                            <button
+                              key={preset.value}
+                              type="button"
+                              onClick={() => handleChange(slot.key, preset.value)}
+                              title={preset.note}
+                              style={{
+                                padding: "5px 10px",
+                                borderRadius: 7,
+                                border: isSelected ? "1.5px solid var(--orange)" : "1px solid var(--line)",
+                                background: isSelected ? "rgba(var(--orange-rgb), 0.16)" : "transparent",
+                                color: isSelected ? "var(--orange)" : "var(--silver)",
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              {preset.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                        <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>Custom:</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          aria-label={`${slot.title} width ratio`}
+                          value={parts.w}
+                          onChange={(e) => {
+                            const w = e.target.value.replace(/[^0-9]/g, "").slice(0, 3);
+                            if (w) handleChange(slot.key, `${w} / ${parts.h}`);
+                          }}
+                          style={{
+                            width: 56,
+                            padding: "5px 6px",
+                            fontSize: 16,
+                            textAlign: "center",
+                            borderRadius: 7,
+                            border: "1px solid var(--line)",
+                            background: "var(--surface)",
+                            color: "var(--soft-white)",
+                            fontWeight: 700,
+                          }}
+                        />
+                        <span style={{ color: "var(--muted)", fontWeight: 700 }}>:</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          aria-label={`${slot.title} height ratio`}
+                          value={parts.h}
+                          onChange={(e) => {
+                            const h = e.target.value.replace(/[^0-9]/g, "").slice(0, 3);
+                            if (h) handleChange(slot.key, `${parts.w} / ${h}`);
+                          }}
+                          style={{
+                            width: 56,
+                            padding: "5px 6px",
+                            fontSize: 16,
+                            textAlign: "center",
+                            borderRadius: 7,
+                            border: "1px solid var(--line)",
+                            background: "var(--surface)",
+                            color: "var(--soft-white)",
+                            fontWeight: 700,
+                          }}
+                        />
+                      </div>
+
+                      {/* Live Aspect Preview */}
+                      <div
+                        style={{
+                          position: "relative",
+                          width: "100%",
+                          aspectRatio: currentVal,
+                          overflow: "hidden",
+                          borderRadius: 8,
+                          border: "1px solid rgba(var(--orange-rgb), 0.35)",
+                          background: "#080b14",
+                        }}
+                      >
+                        <img
+                          src="/projects/civiclens-core/01.webp"
+                          alt={`${slot.title} live preview`}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: sanitizeImageFit(settings.projectImageFit),
+                            display: "block",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="field-hint" style={{ marginTop: 10 }}>
+                Click <strong>Save All Settings</strong> at the bottom of the page to apply these dimensions across the entire portfolio and record them in the IST Audit Log.
+              </p>
             </div>
           </div>
 

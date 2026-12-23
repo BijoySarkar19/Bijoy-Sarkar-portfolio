@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit";
 import { cleanText } from "@/lib/validation";
+import { sanitizeAspectRatio, sanitizeImageFit } from "@/lib/project-image-settings";
 
 export const runtime = "nodejs";
 
@@ -112,6 +113,10 @@ export async function POST(request: Request) {
       // Project Artwork & Gallery Settings
       "ongoingDefaultImage",
       "defaultProjectImageCount",
+      "projectImageAspect",
+      "projectImageAspectTablet",
+      "projectImageAspectMobile",
+      "projectImageFit",
       // CV Watermark Controls (Edit & Remove)
       "cvWatermarkEnabled",
       "cvWatermarkText",
@@ -133,6 +138,14 @@ export async function POST(request: Request) {
           } catch {
             val = "[]";
           }
+        } else if (
+          key === "projectImageAspect" ||
+          key === "projectImageAspectTablet" ||
+          key === "projectImageAspectMobile"
+        ) {
+          val = sanitizeAspectRatio(String(body[key] ?? ""));
+        } else if (key === "projectImageFit") {
+          val = sanitizeImageFit(String(body[key] ?? ""));
         } else {
           val = cleanText(String(body[key] ?? "")).trim();
         }
@@ -229,6 +242,39 @@ export async function POST(request: Request) {
     const activeOngoingImg = currentMap.ongoingDefaultImage || previousMap.ongoingDefaultImage;
     if (activeOngoingImg) {
       response.cookies.set("portfolio_ongoing_image", activeOngoingImg, {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+
+    const activeAspect = currentMap.projectImageAspect || previousMap.projectImageAspect;
+    if (activeAspect) {
+      response.cookies.set("portfolio_project_aspect", sanitizeAspectRatio(activeAspect), {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+    const activeAspectTablet = currentMap.projectImageAspectTablet || previousMap.projectImageAspectTablet;
+    if (activeAspectTablet) {
+      response.cookies.set("portfolio_project_aspect_tablet", sanitizeAspectRatio(activeAspectTablet), {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+    const activeAspectMobile = currentMap.projectImageAspectMobile || previousMap.projectImageAspectMobile;
+    if (activeAspectMobile) {
+      response.cookies.set("portfolio_project_aspect_mobile", sanitizeAspectRatio(activeAspectMobile), {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+    }
+    const activeFit = currentMap.projectImageFit || previousMap.projectImageFit;
+    if (activeFit) {
+      response.cookies.set("portfolio_project_fit", sanitizeImageFit(activeFit), {
         path: "/",
         maxAge: 31536000,
         sameSite: "lax",

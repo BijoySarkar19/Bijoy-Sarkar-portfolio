@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cleanText, skillGroupSchema } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({
       skillGroup: { ...created, skills: JSON.parse(created.skills || "[]") },
       auditLogId: auditEntry?.id,

@@ -671,7 +671,7 @@ export function ProjectForm({
         </div>
       </div>
 
-      <div className="form-bottom">
+      <div className="form-bottom admin-sticky-form-bar">
         <Link className="admin-small-button" href="/admin-admin/dashboard/projects">
           <ArrowLeft size={13} /> Cancel
         </Link>

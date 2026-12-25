@@ -34,9 +34,9 @@ const projects = [
     features: ["OWASP Top 10 guidance", "Local LLM inference", "Saved security review history", "Risk summaries and secure-code recommendations"],
     githubUrl: "https://github.com/BijoySarkar19/owasp-ai-security-assistant",
     liveUrl: null,
-    featuredOnHome: true,
+    featuredOnHome: false,
     isOngoing: false,
-    sortOrder: 1,
+    sortOrder: 17,
   },
   {
     slug: "civiclens-core",
@@ -317,8 +317,8 @@ const projects = [
     liveUrl: "https://zordar-game.vercel.app/",
     published: true,
     isOngoing: false,
-    featuredOnHome: false,
-    sortOrder: 17,
+    featuredOnHome: true,
+    sortOrder: 1,
   },
 ];
 

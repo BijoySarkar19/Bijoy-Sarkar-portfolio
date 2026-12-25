@@ -31,10 +31,10 @@ export const FALLBACK_PROJECTS: FallbackProject[] = [
     features: ["OWASP Top 10 guidance", "Local LLM inference", "Saved security review history", "Risk summaries and secure-code recommendations"],
     githubUrl: "https://github.com/BijoySarkar19/owasp-ai-security-assistant",
     liveUrl: null,
-    featuredOnHome: true,
+    featuredOnHome: false,
     isOngoing: false,
     published: true,
-    sortOrder: 1,
+    sortOrder: 17,
   },
   {
     id: "proj-2",
@@ -344,8 +344,8 @@ export const FALLBACK_PROJECTS: FallbackProject[] = [
     liveUrl: "https://zordar-game.vercel.app/",
     published: true,
     isOngoing: false,
-    featuredOnHome: false,
-    sortOrder: 17,
+    featuredOnHome: true,
+    sortOrder: 1,
   },
 ];
 

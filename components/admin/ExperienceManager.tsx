@@ -419,7 +419,7 @@ export function ExperienceManager({ initialExperiences }: { initialExperiences: 
             </div>
           </div>
 
-          <div className="form-bottom">
+          <div className="form-bottom admin-sticky-form-bar">
             <button className="admin-small-button" type="button" onClick={resetForm}>
               Cancel
             </button>
@@ -431,8 +431,8 @@ export function ExperienceManager({ initialExperiences }: { initialExperiences: 
         </form>
       )}
 
-      {/* Experience list table */}
-      <div className="admin-table-wrap">
+      {/* Experience list table (desktop) */}
+      <div className="admin-table-wrap admin-desktop-table">
         <table className="admin-table">
           <thead>
             <tr>
@@ -498,6 +498,43 @@ export function ExperienceManager({ initialExperiences }: { initialExperiences: 
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile card list (shown <= 768px) */}
+      <div className="admin-mobile-card-list">
+        {filteredExperiences.map((exp) => (
+          <div key={`m-${exp.id}`} className="admin-mobile-item-card">
+            <div className="admin-mobile-item-top">
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                  <span className="admin-order-chip">#{exp.sortOrder}</span>
+                  <strong className="accent-text" style={{ fontSize: 15 }}>{exp.role}</strong>
+                </div>
+                <span className="table-subtitle"><Building size={11} style={{ display: "inline", marginRight: 4 }} />{exp.organization}</span>
+              </div>
+              <span className="admin-date-badge" style={{ flexShrink: 0 }}><Calendar size={11} /> {exp.period}</span>
+            </div>
+            <p className="admin-table-p" style={{ margin: 0 }}>{exp.summary}</p>
+            <div className="tag-list">
+              {(exp.tags || []).map((t, idx) => (
+                <span key={idx} className="tag">{t}</span>
+              ))}
+            </div>
+            <div className="admin-mobile-item-actions">
+              <button className="admin-small-button" type="button" onClick={() => startEdit(exp)} style={{ flex: 1 }}>
+                <Edit3 size={13} /> Edit
+              </button>
+              <button className="admin-small-button danger" type="button" onClick={() => handleDelete(exp.id, exp.role, exp.organization)}>
+                <Trash2 size={13} /> Delete
+              </button>
+            </div>
+          </div>
+        ))}
+        {filteredExperiences.length === 0 && (
+          <div className="admin-mobile-item-card" style={{ textAlign: "center", color: "var(--muted)" }}>
+            {searchQuery ? `No work experiences found matching "${searchQuery}".` : "No work experiences found."}
+          </div>
+        )}
       </div>
     </div>
   );

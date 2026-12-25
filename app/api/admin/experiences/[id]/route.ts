@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cleanText, workExperienceSchema } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -70,6 +71,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({
       experience: { ...updated, tags: JSON.parse(updated.tags || "[]") },
       auditLogId: auditEntry?.id,
@@ -106,6 +108,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({ success: true, auditLogId: auditEntry?.id });
   } catch (error) {
     console.error("Experience deletion failed:", error);

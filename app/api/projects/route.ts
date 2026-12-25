@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { toPortfolioProject } from "@/lib/projects";
 import { cleanText, projectInputSchema } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,7 @@ function isAdminRole(role: string | undefined) { return role === "ADMIN"; }
 export async function GET() {
   try {
     const projects = await prisma.project.findMany({ where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] });
-    return NextResponse.json({ projects: projects.map(toPortfolioProject) }, { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" } });
+    return NextResponse.json({ projects: projects.map(toPortfolioProject) }, { headers: { "cache-control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Public project list failed:", error);
     return NextResponse.json({ error: "Projects are temporarily unavailable." }, { status: 503 });
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
       adminId: session?.user?.id || "unknown",
       adminName: session?.user?.name || "Admin",
     });
+    revalidatePortfolio(project.slug);
     return NextResponse.json({ project: toPortfolioProject(project), auditLogId: auditEntry?.id }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "A project with that slug already exists." }, { status: 409 });

@@ -83,17 +83,19 @@ export default async function HomePage() {
     settingsMap[s.key] = s.value;
   }
 
-  // Cross-route fallback store in /tmp
-  try {
-    const storePath = "/tmp/settings-store.json";
-    if (existsSync(storePath)) {
-      const stored = JSON.parse(readFileSync(storePath, "utf-8"));
-      for (const [k, v] of Object.entries(stored)) {
-        if (typeof v === "string") settingsMap[k] = v;
+  // Cross-route fallback store in /tmp (serverless runtimes only — never override local SQLite)
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    try {
+      const storePath = "/tmp/settings-store.json";
+      if (existsSync(storePath)) {
+        const stored = JSON.parse(readFileSync(storePath, "utf-8"));
+        for (const [k, v] of Object.entries(stored)) {
+          if (typeof v === "string") settingsMap[k] = v;
+        }
       }
+    } catch (err) {
+      console.warn("Could not read /tmp/settings-store.json on HomePage:", err);
     }
-  } catch (err) {
-    console.warn("Could not read /tmp/settings-store.json on HomePage:", err);
   }
 
   try {

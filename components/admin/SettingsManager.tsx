@@ -29,6 +29,8 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { DEFAULT_DEGREES, type DegreeItem } from "@/lib/degrees";
 import { applyThemeVariables, applyProjectImageVariables } from "@/components/ui/ClientThemeSync";
+import { AdminSaveBar } from "@/components/admin/AdminSaveBar";
+import { formatAdminClockIST } from "@/lib/ist-date";
 import {
   PROJECT_ASPECT_PRESETS,
   DEFAULT_PROJECT_IMAGE_ASPECT,
@@ -111,33 +113,15 @@ const ACCENT_PRESETS = [
 
 export function SettingsManager({ initialSettings }: { initialSettings: SiteSettingsMap }) {
   const router = useRouter();
-  const [settings, setSettings] = useState<SiteSettingsMap>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const local = localStorage.getItem("admin_site_settings");
-        if (local) {
-          const parsed = JSON.parse(local);
-          return { ...initialSettings, ...parsed };
-        }
-      } catch {}
-    }
-    return initialSettings;
-  });
+  const [settings, setSettings] = useState<SiteSettingsMap>(initialSettings);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>(() => JSON.stringify(initialSettings));
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastAuditId, setLastAuditId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error"; canUndo?: boolean } | null>(null);
 
-  // Degrees state
+  // Degrees state (always initialized from live server DB)
   const [degrees, setDegrees] = useState<DegreeItem[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const localDegrees = localStorage.getItem("admin_degrees_list");
-        if (localDegrees) {
-          const parsed = JSON.parse(localDegrees);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch {}
-    }
     try {
       if (initialSettings.degreesList) {
         const parsed = JSON.parse(initialSettings.degreesList);
@@ -148,6 +132,28 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
     }
     return DEFAULT_DEGREES;
   });
+  const [savedDegreesSnapshot, setSavedDegreesSnapshot] = useState<string>(() => {
+    try {
+      if (initialSettings.degreesList) {
+        const parsed = JSON.parse(initialSettings.degreesList);
+        if (Array.isArray(parsed) && parsed.length > 0) return JSON.stringify(parsed);
+      }
+    } catch {}
+    return JSON.stringify(DEFAULT_DEGREES);
+  });
+
+  const isDirty = useMemo(
+    () => JSON.stringify(settings) !== savedSnapshot || JSON.stringify(degrees) !== savedDegreesSnapshot,
+    [settings, savedSnapshot, degrees, savedDegreesSnapshot]
+  );
+
+  function handleDiscard() {
+    try {
+      setSettings(JSON.parse(savedSnapshot));
+      setDegrees(JSON.parse(savedDegreesSnapshot));
+      setMessage(null);
+    } catch {}
+  }
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingArtwork, setUploadingArtwork] = useState(false);
@@ -431,6 +437,9 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
         type: "success",
         canUndo: Boolean(data.auditLogId),
       });
+      setSavedSnapshot(JSON.stringify(data.settings || settings));
+      setSavedDegreesSnapshot(JSON.stringify(degrees));
+      setLastSavedAt(formatAdminClockIST(new Date()));
       router.refresh();
     } catch (err: unknown) {
       setMessage({ text: err instanceof Error ? err.message : "Error saving settings.", type: "error" });
@@ -595,7 +604,7 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
         )}
       </div>
 
-      <form onSubmit={handleSave} className="admin-form">
+      <form id="admin-settings-form" onSubmit={handleSave} className="admin-form">
         <div
           className="admin-grid"
           style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 20 }}
@@ -2016,6 +2025,15 @@ export function SettingsManager({ initialSettings }: { initialSettings: SiteSett
           </div>
         </div>
       </form>
+
+      <AdminSaveBar
+        dirty={isDirty}
+        saving={loading}
+        label="Save All Settings"
+        submitFormId="admin-settings-form"
+        onDiscard={handleDiscard}
+        lastSavedAt={lastSavedAt}
+      />
     </div>
   );
 }

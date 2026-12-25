@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Pencil, Sparkles, Rocket, Star, Eye, EyeOff, RotateCcw, Plus, Search, X, FolderGit2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowUpRight, Pencil, Sparkles, Rocket, Star, Eye, EyeOff, RotateCcw, Plus, Search, X, FolderGit2, RefreshCw } from "lucide-react";
 import { DeleteProjectButton } from "@/components/admin/DeleteProjectButton";
 
 export interface AdminProjectItem {
@@ -20,7 +21,9 @@ export interface AdminProjectItem {
 }
 
 export function ProjectListManager({ initialProjects }: { initialProjects: AdminProjectItem[] }) {
+  const router = useRouter();
   const [projects, setProjects] = useState<AdminProjectItem[]>(initialProjects);
+  const [syncing, setSyncing] = useState(false);
   const [filter, setFilter] = useState<"all" | "finished" | "ongoing" | "home" | "drafts">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -158,10 +161,26 @@ export function ProjectListManager({ initialProjects }: { initialProjects: Admin
       );
 
       setMessage({ text: data.message, type: "success", auditLogId: data.auditLogId });
+      router.refresh();
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Failed to perform action.", type: "error" });
     } finally {
       setLoadingId(null);
+    }
+  }
+
+  async function handleRefreshSync() {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/projects", { cache: "no-store" });
+      if (res.ok) {
+        router.refresh();
+        setMessage({ text: "Synced latest project changes with the main portfolio page.", type: "success" });
+      }
+    } catch {
+      setMessage({ text: "Could not refresh project sync. Try reloading.", type: "error" });
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -194,8 +213,9 @@ export function ProjectListManager({ initialProjects }: { initialProjects: Admin
     }
 
     return (
-      <div className="admin-table-wrap">
-        <table className="admin-table">
+      <>
+        <div className="admin-table-wrap admin-desktop-table">
+          <table className="admin-table">
           <thead>
             <tr>
               <th style={{ width: 55, textAlign: "center" }}>#</th>
@@ -319,6 +339,89 @@ export function ProjectListManager({ initialProjects }: { initialProjects: Admin
           </tbody>
         </table>
       </div>
+
+      {/* Mobile card list (shown <= 768px) */}
+      <div className="admin-mobile-card-list">
+        {items.map((project, index) => {
+          const isLoading = loadingId === project.id;
+          return (
+            <div key={`m-${project.id}`} className="admin-mobile-item-card">
+              <div className="admin-mobile-item-top">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <span className={`admin-index-pill ${isOngoingGroup ? "is-ongoing" : ""}`}>
+                      {isOngoingGroup ? `⚡ ${String(index + 1).padStart(2, "0")}` : String(index + 1).padStart(2, "0")}
+                    </span>
+                    <strong style={{ color: "var(--white)", fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {project.title}
+                    </strong>
+                  </div>
+                  <small className="table-subtitle">/{project.slug}</small>
+                </div>
+                <button
+                  type="button"
+                  className={`admin-state ${project.published ? "is-published" : ""}`}
+                  disabled={isLoading}
+                  onClick={() => handleToggle(project.id, "toggle_published")}
+                  style={{ cursor: "pointer", border: 0, flexShrink: 0 }}
+                >
+                  {project.published ? <Eye size={12} style={{ marginRight: 4 }} /> : <EyeOff size={12} style={{ marginRight: 4 }} />}
+                  {project.published ? "Published" : "Draft"}
+                </button>
+              </div>
+
+              <div className="admin-mobile-item-controls">
+                <button
+                  type="button"
+                  className={project.isOngoing ? "admin-deploy-btn" : "admin-set-ongoing-btn"}
+                  disabled={isLoading}
+                  onClick={() => handleToggle(project.id, "toggle_ongoing")}
+                >
+                  {project.isOngoing ? (
+                    <>
+                      <Rocket size={12} /> Deploy to Main
+                    </>
+                  ) : (
+                    "Mark Ongoing"
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className={`admin-home-toggle ${project.featuredOnHome ? "is-featured" : ""} ${project.isOngoing ? "is-ongoing" : ""}`}
+                  disabled={isLoading}
+                  onClick={() => handleToggle(project.id, "toggle_featured_home")}
+                >
+                  {project.isOngoing ? (
+                    <>
+                      <Sparkles size={12} />
+                      {project.featuredOnHome ? "Home Top 2" : "Index Only"}
+                    </>
+                  ) : (
+                    <>
+                      <Star size={12} fill={project.featuredOnHome ? "currentColor" : "none"} />
+                      {project.featuredOnHome ? "Home Top 5" : "Index Only"}
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="admin-mobile-item-actions">
+                <Link className="admin-small-button" href={`/admin-admin/dashboard/projects/${project.id}`} style={{ flex: 1 }}>
+                  <Pencil size={13} /> Edit
+                </Link>
+                {project.published ? (
+                  <Link className="admin-small-button" href={`/projects/${project.slug}`} target="_blank" aria-label={`View ${project.title}`}>
+                    <ArrowUpRight size={14} /> View
+                  </Link>
+                ) : null}
+                <DeleteProjectButton id={project.id} title={project.title} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      </>
     );
   }
 
@@ -330,9 +433,23 @@ export function ProjectListManager({ initialProjects }: { initialProjects: Admin
           <h2>Projects Catalog ({projects.length})</h2>
           <p className="admin-form-help">Manage portfolio showcases, stage deployment, and live status.</p>
         </div>
-        <Link className="button" href="/admin-admin/dashboard/projects/new">
-          <Plus size={14} /> Add Project
-        </Link>
+        <div className="admin-crud-header-actions">
+          <button
+            type="button"
+            className="admin-small-button"
+            onClick={handleRefreshSync}
+            disabled={syncing}
+            title="Refresh & sync project changes with main page"
+          >
+            <RefreshCw size={13} /> {syncing ? "Syncing…" : "Save & Sync"}
+          </button>
+          <Link className="admin-small-button" href="/" target="_blank" rel="noopener noreferrer">
+            <ArrowUpRight size={13} /> Main Page
+          </Link>
+          <Link className="button" href="/admin-admin/dashboard/projects/new">
+            <Plus size={14} /> Add Project
+          </Link>
+        </div>
       </div>
 
       {/* Stats & Guidelines Bar */}

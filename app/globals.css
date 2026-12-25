@@ -4159,3 +4159,249 @@ html.light-mode .upcoming-desc {
     animation: none;
   }
 }
+
+/* ── Live Link Icon Accent on Project Cards ── */
+.project-card-icon-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.project-live {
+  border-color: rgba(var(--orange-rgb), 0.35);
+  color: var(--orange);
+}
+.project-live:hover {
+  border-color: var(--orange);
+  background: rgba(var(--orange-rgb), 0.14);
+  color: var(--white);
+}
+
+/* ── Admin Sticky Save Bar (Always Accessible Desktop & Mobile) ── */
+.admin-save-bar {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  margin-top: 24px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(8, 11, 20, 0.92);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.admin-save-bar.is-dirty {
+  border-color: rgba(var(--orange-rgb), 0.65);
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.6),
+    0 0 24px rgba(var(--orange-rgb), 0.18);
+}
+.admin-save-bar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--silver);
+  min-width: 0;
+}
+.admin-save-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.admin-save-dot.is-clean {
+  background: #4ade80;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.55);
+}
+.admin-save-dot.is-dirty {
+  background: var(--orange);
+  box-shadow: 0 0 10px rgba(var(--orange-rgb), 0.7);
+  animation: upcomingPulse 1.6s ease-in-out infinite;
+}
+.admin-save-dot.is-saving {
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+}
+.admin-save-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-sticky-form-bar {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(8, 11, 20, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.admin-crud-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Admin Mobile Card Lists (Projects & Work Experience) ── */
+.admin-mobile-card-list {
+  display: none;
+}
+.admin-mobile-item-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(8, 11, 20, 0.88);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.admin-mobile-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.admin-mobile-item-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-mobile-item-controls button {
+  flex: 1 1 auto;
+  min-height: 38px;
+  justify-content: center;
+}
+.admin-mobile-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.admin-mobile-item-actions .admin-small-button {
+  min-height: 40px;
+}
+
+html.light-mode .admin-save-bar,
+html.light-mode .admin-sticky-form-bar {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+html.light-mode .admin-save-bar-status {
+  color: #334155;
+}
+html.light-mode .admin-mobile-item-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+/* ── Enhanced Mobile Admin Responsiveness (≤ 768px) ── */
+@media (max-width: 768px) {
+  .admin-content {
+    width: min(100% - 24px, 1180px);
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  .admin-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .admin-desktop-table {
+    display: none !important;
+  }
+  .admin-mobile-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admin-crud-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .admin-crud-header-actions {
+    width: 100%;
+  }
+  .admin-crud-header-actions > a,
+  .admin-crud-header-actions > button {
+    flex: 1 1 auto;
+    min-height: 42px;
+    justify-content: center;
+  }
+  .admin-filter-tabs {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: 8px;
+    scrollbar-width: none;
+  }
+  .admin-filter-tabs .admin-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 38px;
+  }
+  .admin-project-stats-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .admin-skills-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .admin-resume-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .admin-save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .admin-save-bar-actions {
+    width: 100%;
+  }
+  .admin-save-bar-actions .admin-save-submit-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .admin-save-bar-actions .admin-save-view-btn {
+    min-height: 44px;
+  }
+  .admin-sticky-form-bar {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px;
+  }
+  .admin-sticky-form-bar .button,
+  .admin-sticky-form-bar .admin-small-button {
+    min-height: 44px;
+  }
+  .admin-sticky-form-bar .button {
+    flex: 1;
+    justify-content: center;
+  }
+  .admin-small-button {
+    min-height: 38px;
+  }
+  .admin-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

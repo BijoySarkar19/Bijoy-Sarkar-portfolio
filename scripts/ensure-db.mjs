@@ -47,8 +47,8 @@ if (!existsSync(databasePath)) {
       `).run();
     }
 
-    // Ensure ZORDAR exists in Completed Projects (insert only if absent to preserve future Admin CMS edits)
-    const hasZordar = database.prepare("SELECT id FROM Project WHERE slug = 'zordar'").get();
+    // Ensure ZORDAR exists in Completed Projects & sits in Top 1 (replacing OWASP in Home Top 5)
+    const hasZordar = database.prepare("SELECT id, sortOrder, featuredOnHome FROM Project WHERE slug = 'zordar'").get();
     if (!hasZordar) {
       database.prepare(`
         INSERT INTO Project (
@@ -57,7 +57,7 @@ if (!existsSync(databasePath)) {
           techStack, features, githubUrl, liveUrl,
           published, isOngoing, featuredOnHome, sortOrder,
           createdAt, updatedAt
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `).run(
         "proj_zordar_17",
         "zordar",
@@ -90,6 +90,10 @@ if (!existsSync(databasePath)) {
         "https://github.com/BijoySarkar19/zordar",
         "https://zordar-game.vercel.app/"
       );
+      database.prepare("UPDATE Project SET featuredOnHome = 0, sortOrder = 17 WHERE slug = 'owasp-ai-security-assistant'").run();
+    } else if (hasZordar.sortOrder === 17 && hasZordar.featuredOnHome === 0) {
+      database.prepare("UPDATE Project SET featuredOnHome = 1, sortOrder = 1 WHERE slug = 'zordar'").run();
+      database.prepare("UPDATE Project SET featuredOnHome = 0, sortOrder = 17 WHERE slug = 'owasp-ai-security-assistant'").run();
     }
     database.close();
   } catch {}

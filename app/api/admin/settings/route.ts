@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit";
 import { cleanText } from "@/lib/validation";
 import { sanitizeAspectRatio, sanitizeImageFit } from "@/lib/project-image-settings";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,7 @@ export async function GET() {
     for (const s of settings) {
       settingsMap[s.key] = s.value;
     }
-    return NextResponse.json({ settings: settingsMap });
+    return NextResponse.json({ settings: settingsMap }, { headers: { "cache-control": "no-store, max-age=0" } });
   } catch (error) {
     console.warn("Settings fetch fallback engaged:", error);
     return NextResponse.json({
@@ -206,14 +207,18 @@ export async function POST(request: Request) {
       console.warn("Audit log save failed:", auditError);
     }
 
-    // Save to /tmp/settings-store.json for cross-container memory on serverless
-    try {
-      const { writeFileSync } = await import("node:fs");
-      const storePath = "/tmp/settings-store.json";
-      writeFileSync(storePath, JSON.stringify({ ...previousMap, ...currentMap }), "utf-8");
-    } catch (storeErr) {
-      console.warn("Could not save /tmp/settings-store.json:", storeErr);
+    // Save to /tmp/settings-store.json only on serverless runtimes
+    if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+      try {
+        const { writeFileSync } = await import("node:fs");
+        const storePath = "/tmp/settings-store.json";
+        writeFileSync(storePath, JSON.stringify({ ...previousMap, ...currentMap }), "utf-8");
+      } catch (storeErr) {
+        console.warn("Could not save /tmp/settings-store.json:", storeErr);
+      }
     }
+
+    revalidatePortfolio();
 
     const response = NextResponse.json({
       success: true,

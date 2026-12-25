@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { toPortfolioProject } from "@/lib/projects";
 import { cleanText, projectInputSchema } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 interface RouteContext { params: Promise<{ id: string }> }
@@ -16,7 +17,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const project = await prisma.project.findUnique({ where: { id } });
     if (!project?.published) return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    return NextResponse.json({ project: toPortfolioProject(project) }, { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" } });
+    return NextResponse.json({ project: toPortfolioProject(project) }, { headers: { "cache-control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Project lookup failed:", error);
     return NextResponse.json({ error: "Project details are temporarily unavailable." }, { status: 503 });
@@ -75,6 +76,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       adminId: session?.user?.id || "unknown",
       adminName: session?.user?.name || "Admin",
     });
+    revalidatePortfolio(project.slug);
+    if (existing.slug !== project.slug) revalidatePortfolio(existing.slug);
     return NextResponse.json({ project: toPortfolioProject(project), auditLogId: auditEntry?.id });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error) {
@@ -107,6 +110,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
       adminId: session?.user?.id || "unknown",
       adminName: session?.user?.name || "Admin",
     });
+    revalidatePortfolio(existing.slug);
     return NextResponse.json({ success: true, auditLogId: auditEntry?.id });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") return NextResponse.json({ error: "Project not found." }, { status: 404 });

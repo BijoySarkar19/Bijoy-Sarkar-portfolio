@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Globe2 } from "lucide-react";
 import type { PortfolioProject } from "@/lib/projects";
 import { externalUrl } from "@/lib/projects";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 
 export function ProjectCard({ project, index }: { project: PortfolioProject; index: number }) {
   const github = externalUrl(project.githubUrl);
+  const live = externalUrl(project.liveUrl);
   const isOngoingWithoutPhoto = project.isOngoing && (!project.image1 || project.image1.trim() === "");
   const isFullBleedCover = project.isOngoing && Boolean(project.image1?.includes("fullbleed"));
   const isWhiteCover =
@@ -113,17 +114,33 @@ export function ProjectCard({ project, index }: { project: PortfolioProject; ind
           <Link className="project-link" href={`/projects/${project.slug}`}>
             Explore project <ArrowUpRight className="project-arrow" size={13} />
           </Link>
-          {github ? (
-            <a
-              className="project-link project-github"
-              href={github}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Open ${project.title} on GitHub`}
-              title="Open GitHub repository"
-            >
-              <SocialIcon name="github" size={13} />
-            </a>
+          {github || live ? (
+            <div className="project-card-icon-links" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              {live ? (
+                <a
+                  className="project-link project-github project-live"
+                  href={live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${project.title} live website`}
+                  title="Open live website"
+                >
+                  <Globe2 size={13} />
+                </a>
+              ) : null}
+              {github ? (
+                <a
+                  className="project-link project-github"
+                  href={github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${project.title} on GitHub`}
+                  title="Open GitHub repository"
+                >
+                  <SocialIcon name="github" size={13} />
+                </a>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>

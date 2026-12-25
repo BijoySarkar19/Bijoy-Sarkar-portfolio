@@ -407,7 +407,7 @@ export function SkillsManager({ initialGroups }: { initialGroups: SkillGroupItem
             </div>
           </div>
 
-          <div className="form-bottom">
+          <div className="form-bottom admin-sticky-form-bar">
             <button className="admin-small-button" type="button" onClick={resetForm}>
               Cancel
             </button>

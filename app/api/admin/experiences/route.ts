@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cleanText, workExperienceSchema } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({
       experience: { ...created, tags: JSON.parse(created.tags || "[]") },
       auditLogId: auditEntry?.id,

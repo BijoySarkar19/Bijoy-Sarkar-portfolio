@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -165,6 +166,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio(updatedProject.slug);
     return NextResponse.json({
       success: true,
       message: auditSummary,

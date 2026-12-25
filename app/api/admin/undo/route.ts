@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
@@ -225,6 +226,12 @@ export async function POST(request: Request) {
           create: { key, value: String(val) },
         });
       }
+      if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+        try {
+          const { writeFileSync } = await import("node:fs");
+          writeFileSync("/tmp/settings-store.json", JSON.stringify(parsedChanges.previous), "utf-8");
+        } catch {}
+      }
       revertedSummary = `Restored previous site settings values`;
     } else {
       return NextResponse.json({ error: `Undo not supported for entity type "${entity}".` }, { status: 400 });
@@ -244,6 +251,7 @@ export async function POST(request: Request) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({
       success: true,
       message: revertedSummary,

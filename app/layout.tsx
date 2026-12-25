@@ -217,19 +217,21 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     console.error("Failed to load settings in RootLayout:", err);
   }
 
-  // Cross-route fallback store in /tmp
-  try {
-    const storePath = "/tmp/settings-store.json";
-    if (existsSync(storePath)) {
-      const stored = JSON.parse(readFileSync(storePath, "utf-8"));
-      if (stored.themeAccent) themeAccent = stored.themeAccent;
-      if (stored.themeMode) themeMode = stored.themeMode;
-      if (stored.projectImageAspect) projectImageAspect = sanitizeAspectRatio(stored.projectImageAspect);
-      if (stored.projectImageAspectTablet) projectImageAspectTablet = sanitizeAspectRatio(stored.projectImageAspectTablet, projectImageAspect);
-      if (stored.projectImageAspectMobile) projectImageAspectMobile = sanitizeAspectRatio(stored.projectImageAspectMobile, projectImageAspectTablet);
-      if (stored.projectImageFit) projectImageFit = sanitizeImageFit(stored.projectImageFit);
-    }
-  } catch {}
+  // Cross-route fallback store in /tmp (serverless runtimes only — never override local SQLite)
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    try {
+      const storePath = "/tmp/settings-store.json";
+      if (existsSync(storePath)) {
+        const stored = JSON.parse(readFileSync(storePath, "utf-8"));
+        if (stored.themeAccent) themeAccent = stored.themeAccent;
+        if (stored.themeMode) themeMode = stored.themeMode;
+        if (stored.projectImageAspect) projectImageAspect = sanitizeAspectRatio(stored.projectImageAspect);
+        if (stored.projectImageAspectTablet) projectImageAspectTablet = sanitizeAspectRatio(stored.projectImageAspectTablet, projectImageAspect);
+        if (stored.projectImageAspectMobile) projectImageAspectMobile = sanitizeAspectRatio(stored.projectImageAspectMobile, projectImageAspectTablet);
+        if (stored.projectImageFit) projectImageFit = sanitizeImageFit(stored.projectImageFit);
+      }
+    } catch {}
+  }
 
   // Request cookies provide immediate sync across serverless instances
   try {

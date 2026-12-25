@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent } from "@/lib/audit";
+import { revalidatePortfolio } from "@/lib/revalidate";
 import { writeFile, mkdir } from "fs/promises";
 import { join, resolve } from "path";
 import { execFile } from "child_process";
@@ -121,6 +122,7 @@ export async function POST(request: Request) {
         adminName: session?.user?.name || "Admin",
       });
 
+      revalidatePortfolio();
       return NextResponse.json({ resume: newResume, auditLogId: auditEntry?.id }, { status: 201 });
     } catch (error) {
       console.error("Resume upload failed:", error);
@@ -169,6 +171,7 @@ export async function POST(request: Request) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({ resume: created, auditLogId: auditEntry?.id }, { status: 201 });
   } catch (error) {
     console.error("Failed to add resume entry:", error);
@@ -209,6 +212,7 @@ export async function PATCH(request: Request) {
         adminName: session?.user?.name || "Admin",
       });
 
+      revalidatePortfolio();
       return NextResponse.json({
         success: true,
         message: "Current active CV removed from display.",
@@ -248,6 +252,7 @@ export async function PATCH(request: Request) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({ resume: updated, auditLogId: auditEntry?.id });
   } catch (error) {
     console.error("Resume activation failed:", error);
@@ -284,6 +289,7 @@ export async function DELETE(request: Request) {
       adminName: session?.user?.name || "Admin",
     });
 
+    revalidatePortfolio();
     return NextResponse.json({ success: true, auditLogId: auditEntry?.id });
   } catch (error) {
     console.error("Resume deletion failed:", error);
